@@ -30,6 +30,7 @@
         src: './fairytalecabin.riv',
         canvas: document.getElementById('canvas'),
         artboard: 'Artboard 1',
+        stateMachine: 'State Machine 1',
         autoplay: true,
         autoBind: true,
         layout: new rive.Layout({
@@ -38,10 +39,6 @@
         }),
         onLoad: () => {
           r.resizeDrawingSurfaceToCanvas();
-          console.log('Доступные State Machines:', r.stateMachineNames);
-          if (r.stateMachineNames.length > 0) {
-            r.play(r.stateMachineNames);
-          }
         },
       });
 
