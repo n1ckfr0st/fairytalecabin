@@ -29,15 +29,19 @@
       const r = new rive.Rive({
         src: './fairytalecabin.riv',
         canvas: document.getElementById('canvas'),
+        artboard: 'Artboard 1',
         autoplay: true,
         autoBind: true,
-        stateMachines: '[State Machine 1]',
         layout: new rive.Layout({
           fit: rive.Fit.Contain,
           alignment: rive.Alignment.Center
         }),
         onLoad: () => {
           r.resizeDrawingSurfaceToCanvas();
+          console.log('Доступные State Machines:', r.stateMachineNames);
+          if (r.stateMachineNames.length > 0) {
+            r.play(r.stateMachineNames);
+          }
         },
       });
 
