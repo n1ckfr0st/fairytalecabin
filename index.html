@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fairytale Cabin</title>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #111111; /* Цвет фона вокруг анимации */
+    }
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+  </style>
+  <script src="https://unpkg.com"></script>
+</head>
+<body>
+  <canvas id="canvas"></canvas>
+  <script>
+    const r = new rive.Rive({
+      src: './fairytalecabin.riv', // <-- Впишите сюда имя вашего файла
+      canvas: document.getElementById('canvas'),
+      autoplay: true,
+      stateMachines: 'State Machine 1', // Название по умолчанию в Rive
+      layout: new rive.Layout({
+        fit: rive.Fit.Contain, // Анимация целиком впишется в экран без обрезки
+        alignment: rive.Alignment.Center
+      }),
+      onLoad: () => {
+        r.resizeDrawingSurfaceToCanvas();
+      },
+    });
+
+    window.addEventListener('resize', () => {
+      r.resizeDrawingSurfaceToCanvas();
+    });
+  </script>
+</body>
+</html>
