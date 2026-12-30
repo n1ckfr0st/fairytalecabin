@@ -2,7 +2,8 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0d3556">
   <title>Fairytale Cabin — Интерактивная открытка</title>
   <meta name="description" content="Найди 5 секретных мест на картинке, чтобы открыть праздничное поздравление!">
 
@@ -26,27 +27,157 @@
       margin: 0;
       padding: 0;
       width: 100%;
-      height: 100%;
+      height: 100dvh;
       overflow: hidden;
-      background: #111111;
+      background: #0d3556;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
     }
+
     canvas {
       width: 100%;
       height: 100%;
       display: block;
+      touch-action: none;
+    }
+
+    /* Подсказка перевернуть экран в вертикальной ориентации */
+    #rotate-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: rgba(13, 53, 86, 0.96);
+      color: #ffffff;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+      gap: 16px;
+    }
+
+    @media (orientation: portrait) {
+      body:not(.dismiss-rotate) #rotate-overlay {
+        display: flex;
+      }
+    }
+
+    .phone-icon {
+      width: 52px;
+      height: 52px;
+      animation: tilt-phone 2.2s ease-in-out infinite;
+    }
+
+    @keyframes tilt-phone {
+      0%, 20% { transform: rotate(0deg); }
+      55%, 80% { transform: rotate(-90deg); }
+      100% { transform: rotate(0deg); }
+    }
+
+    .rotate-title {
+      font-size: 18px;
+      font-weight: 600;
+      margin: 0;
+    }
+
+    .rotate-hint {
+      font-size: 13px;
+      color: rgba(255, 255, 255, 0.72);
+      margin: 0;
+      max-width: 260px;
+      line-height: 1.4;
+    }
+
+    #dismiss-rotate-btn {
+      margin-top: 8px;
+      padding: 10px 18px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      background: rgba(255, 255, 255, 0.1);
+      color: #ffffff;
+      font-size: 14px;
+      cursor: pointer;
     }
   </style>
+
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body>
   <canvas id="canvas"></canvas>
+
+  <div id="rotate-overlay">
+    <svg class="phone-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="6" y="2" width="12" height="20" rx="2.5"></rect>
+      <line x1="12" y1="18" x2="12.01" y2="18"></line>
+    </svg>
+    <p class="rotate-title">Поверните телефон горизонтально</p>
+    <p class="rotate-hint">Так открытка развернётся на весь экран. Если экран не поворачивается, проверьте автоповорот в шторке.</p>
+    <button id="dismiss-rotate-btn" type="button">Открыть так</button>
+  </div>
+
   <script>
+    const canvas = document.getElementById('canvas');
+    let riveInstance = null;
+
+    function syncCanvasSize() {
+      if (!riveInstance) return;
+      requestAnimationFrame(() => {
+        riveInstance.resizeDrawingSurfaceToCanvas();
+      });
+    }
+
+    document.getElementById('dismiss-rotate-btn').addEventListener('click', () => {
+      document.body.classList.add('dismiss-rotate');
+      syncCanvasSize();
+    });
+
+    // Инициализация Telegram Mini App
+    (function initTelegramMiniApp() {
+      const tg = window.Telegram && window.Telegram.WebApp;
+      if (!tg) return;
+
+      tg.ready();
+      tg.expand();
+
+      // Разрешаем свободный поворот экрана при наклоне телефона
+      if (typeof tg.unlockOrientation === 'function') {
+        try { tg.unlockOrientation(); } catch (e) {}
+      }
+
+      // Запрос полноэкранного режима (Bot API 8.0+)
+      if (typeof tg.requestFullscreen === 'function') {
+        try { tg.requestFullscreen(); } catch (e) {}
+      }
+
+      // Отключаем закрытие свайпом вниз
+      if (typeof tg.disableVerticalSwipes === 'function') {
+        try { tg.disableVerticalSwipes(); } catch (e) {}
+      }
+
+      // Красим интерфейс Telegram под цвет неба
+      if (typeof tg.setHeaderColor === 'function') {
+        tg.setHeaderColor('#0d3556');
+      }
+      if (typeof tg.setBackgroundColor === 'function') {
+        tg.setBackgroundColor('#0d3556');
+      }
+
+      // Пересчитываем размеры Rive при смене окна или полноэкранного режима
+      if (typeof tg.onEvent === 'function') {
+        tg.onEvent('viewportChanged', syncCanvasSize);
+        tg.onEvent('fullscreenChanged', syncCanvasSize);
+      }
+    })();
+
+    // Загрузка и запуск Rive
     const s = document.createElement('script');
-    s.src = 'https://' + 'cdn.' + 'jsdelivr.net' + '/npm/@rive-app/webgl2@latest';
+    s.src = 'https://cdn.jsdelivr.net/npm/@rive-app/webgl2@latest';
     s.onload = () => {
-      const r = new rive.Rive({
+      riveInstance = new rive.Rive({
         src: './fairytalecabin.riv',
-        canvas: document.getElementById('canvas'),
+        canvas: canvas,
         artboard: 'Artboard 1',
         stateMachine: 'State Machine 1',
         autoplay: true,
@@ -56,44 +187,17 @@
           alignment: rive.Alignment.Center
         }),
         onLoad: () => {
-          r.resizeDrawingSurfaceToCanvas();
+          syncCanvasSize();
         },
       });
 
-      window.addEventListener('resize', () => {
-        r.resizeDrawingSurfaceToCanvas();
-      });
+      if (window.ResizeObserver) {
+        new ResizeObserver(syncCanvasSize).observe(canvas);
+      }
+      window.addEventListener('resize', syncCanvasSize);
+      window.addEventListener('orientationchange', syncCanvasSize);
     };
     document.head.appendChild(s);
   </script>
-  <script>
-  (function initTelegramMiniApp() {
-    const tg = window.Telegram && window.Telegram.WebApp;
-    if (!tg) return;
-
-    tg.ready();
-    tg.expand();
-
-    // Запрос истинного полноэкранного режима (Bot API 8.0+)
-    if (typeof tg.requestFullscreen === 'function') {
-      try {
-        tg.requestFullscreen();
-      } catch (e) {}
-    }
-
-    // Отключаем сворачивание окна свайпом вниз, чтобы не мешало интерактивам
-    if (typeof tg.disableVerticalSwipes === 'function') {
-      tg.disableVerticalSwipes();
-    }
-
-    // Цвет под тон неба, чтобы кнопки закрытия и статус-бар стали контрастными
-    if (typeof tg.setHeaderColor === 'function') {
-      tg.setHeaderColor('#0d3556');
-    }
-    if (typeof tg.setBackgroundColor === 'function') {
-      tg.setBackgroundColor('#0d3556');
-    }
-  })();
-</script>
 </body>
 </html>
