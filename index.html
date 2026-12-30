@@ -36,6 +36,7 @@
       display: block;
     }
   </style>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body>
   <canvas id="canvas"></canvas>
@@ -65,5 +66,34 @@
     };
     document.head.appendChild(s);
   </script>
+  <script>
+  (function initTelegramMiniApp() {
+    const tg = window.Telegram && window.Telegram.WebApp;
+    if (!tg) return;
+
+    tg.ready();
+    tg.expand();
+
+    // Запрос истинного полноэкранного режима (Bot API 8.0+)
+    if (typeof tg.requestFullscreen === 'function') {
+      try {
+        tg.requestFullscreen();
+      } catch (e) {}
+    }
+
+    // Отключаем сворачивание окна свайпом вниз, чтобы не мешало интерактивам
+    if (typeof tg.disableVerticalSwipes === 'function') {
+      tg.disableVerticalSwipes();
+    }
+
+    // Цвет под тон неба, чтобы кнопки закрытия и статус-бар стали контрастными
+    if (typeof tg.setHeaderColor === 'function') {
+      tg.setHeaderColor('#0d3556');
+    }
+    if (typeof tg.setBackgroundColor === 'function') {
+      tg.setBackgroundColor('#0d3556');
+    }
+  })();
+</script>
 </body>
 </html>
